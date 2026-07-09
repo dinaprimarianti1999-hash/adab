@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Drag & Drop – Kelompokkan Adab dan Budi Pekerti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue-deep:#0B3B7A;
+    --blue-dark:#0D47A1;
+    --blue-mid:#1565C0;
+    --blue-light:#EAF4FF;
+    --gold:#F5B400;
+    --gold-soft:#FFE39A;
+    --ink:#0D2C4B;
+    --success:#2E9E4F;
+    --error:#E5484D;
+    --white:#FFFFFF;
+
+    --cat-allah-1:#0E9E94;   --cat-allah-2:#14C2B4;
+    --cat-ortu-1:#F4713A;    --cat-ortu-2:#FF9466;
+    --cat-guru-1:#6C4CD8;    --cat-guru-2:#9B7BEF;
+    --cat-teman-1:#F2A20C;   --cat-teman-2:#FFC94A;
+    --cat-sekolah-1:#1E7FE0; --cat-sekolah-2:#4FA8F0;
+
+    --pastel-1:#DDEEFF;
+    --pastel-2:#FFF3D6;
+    --pastel-3:#E9E1FF;
+    --pastel-4:#DFF7EA;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:radial-gradient(circle at 50% 0%, #12325e 0%, #071b36 65%, #050f22 100%);
+    font-family:'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+    display:flex; align-items:center; justify-content:center;
+    min-height:100vh; padding:18px;
+  }
+
+  .stage{ width:100%; max-width:1600px; }
+
+  .board{
+    position:relative;
+    width:100%;
+    aspect-ratio:16/9;
+    background:
+      linear-gradient(180deg, var(--blue-light) 0%, #FFFFFF 55%, #F3F9FF 100%);
+    border-radius:26px;
+    overflow:hidden;
+    box-shadow:0 30px 70px rgba(3,15,35,.55), 0 0 0 10px #ffffff, 0 0 0 16px var(--gold);
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* Islamic geometric watermark pattern */
+  .pattern-bg{
+    position:absolute; inset:0; pointer-events:none; opacity:.10;
+    background-image:
+      repeating-linear-gradient(45deg, var(--blue-mid) 0 2px, transparent 2px 34px),
+      repeating-linear-gradient(-45deg, var(--blue-mid) 0 2px, transparent 2px 34px);
+    mask-image: radial-gradient(circle at 50% 40%, black 60%, transparent 100%);
+  }
+
+  .corner-star{
+    position:absolute; font-size:22px; color:var(--gold); opacity:.55; pointer-events:none;
+  }
+  .corner-star.tl{top:10px; left:14px;}
+  .corner-star.tr{top:10px; right:14px;}
+
+  /* ===== HEADER ===== */
+  header{
+    position:relative;
+    background:linear-gradient(90deg, var(--blue-deep), var(--blue-dark) 55%, var(--blue-mid));
+    padding:10px 26px 12px;
+    text-align:center;
+    flex:0 0 auto;
+    border-bottom:4px solid var(--gold);
+  }
+  header::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:-4px; height:4px;
+    background:repeating-linear-gradient(90deg, var(--gold) 0 14px, #fff0 14px 20px);
+  }
+  h1{
+    margin:0;
+    color:#fff;
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    letter-spacing:.3px;
+    font-size:clamp(16px, 2.1vw, 27px);
+    text-shadow:0 2px 0 rgba(0,0,0,.18);
+  }
+  .instruction{
+    margin:4px 0 0;
+    color:var(--gold-soft);
+    font-weight:700;
+    font-size:clamp(11px, 1.05vw, 15px);
+  }
+  .score-badge{
+    position:absolute; top:10px; right:16px;
+    background:linear-gradient(180deg,#FFE39A,#F5B400);
+    color:var(--blue-deep);
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    padding:7px 14px;
+    border-radius:16px;
+    font-size:clamp(12px, 1.2vw, 16px);
+    box-shadow:0 4px 0 #B87F00, 0 6px 10px rgba(0,0,0,.25);
+    display:flex; align-items:center; gap:6px;
+  }
+  .progress-badge{
+    position:absolute; top:10px; left:16px;
+    background:rgba(255,255,255,.14);
+    color:#fff;
+    font-weight:700;
+    padding:7px 12px;
+    border-radius:14px;
+    font-size:clamp(10px, .95vw, 13px);
+    border:1.5px solid rgba(255,255,255,.35);
+  }
+
+  /* ===== GAME AREA ===== */
+  .game-area{
+    flex:1 1 auto;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:12px 22px 6px;
+    min-height:0;
+    position:relative;
+  }
+
+  .tray-panel{
+    background:repeating-linear-gradient(0deg, #ffffff 0 100%);
+    border:2.5px dashed #A9CFF2;
+    border-radius:18px;
+    padding:10px 12px 6px;
+    flex:1 1 58%;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    box-shadow: inset 0 0 0 1000px rgba(255,255,255,.55);
+  }
+  .tray-title{
+    font-family:'Baloo 2', sans-serif;
+    color:var(--blue-dark);
+    font-weight:700;
+    font-size:clamp(11px, 1vw, 14px);
+    margin:0 0 6px 2px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .tray-grid{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    grid-auto-rows:1fr;
+    gap:8px;
+    flex:1 1 auto;
+    overflow:auto;
+  }
+
+  .card{
+    position:relative;
+    background:#fff;
+    border-radius:14px;
+    border:1px solid #E3EDF7;
+    box-shadow:0 3px 0 #D8E6F6, 0 6px 12px rgba(20,60,120,.12);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:6px 5px 5px;
+    cursor:grab;
+    user-select:none;
+    touch-action:none;
+    transition:transform .12s ease, box-shadow .12s ease;
+    text-align:center;
+  }
+  .card:hover{ transform:translateY(-3px) scale(1.03); box-shadow:0 6px 0 #C9DDF3, 0 10px 16px rgba(20,60,120,.18); }
+  .card:active{ cursor:grabbing; }
+  .card .icon-badge{
+    width:38px; height:38px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:19px;
+    margin-bottom:4px;
+  }
+  .card .label{
+    font-weight:700;
+    color:var(--ink);
+    font-size:clamp(8.5px, .72vw, 11.5px);
+    line-height:1.15;
+  }
+  .card.placed{ visibility:hidden; }
+  .card.shake{ animation:shake .45s ease; }
+  @keyframes shake{
+    10%,90%{transform:translateX(-2px);}
+    20%,80%{transform:translateX(4px);}
+    30%,50%,70%{transform:translateX(-8px);}
+    40%,60%{transform:translateX(8px);}
+  }
+
+  .dragging-ghost{
+    position:absolute;
+    z-index:50;
+    pointer-events:none;
+    transform:scale(1.12) rotate(-2deg);
+    box-shadow:0 16px 26px rgba(0,0,0,.32);
+    opacity:.98;
+  }
+
+  /* ===== ZONES ===== */
+  .zones{
+    flex:1 1 42%;
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:10px;
+    min-height:0;
+  }
+  .zone{
+    position:relative;
+    border-radius:16px;
+    padding:8px 6px 6px;
+    display:flex; flex-direction:column; align-items:center;
+    color:#fff;
+    box-shadow:0 6px 0 rgba(0,0,0,.14), 0 10px 16px rgba(0,0,0,.18);
+    transition:transform .12s ease, box-shadow .12s ease;
+    min-height:0;
+  }
+  .zone.zone-hover{ transform:scale(1.035); box-shadow:0 8px 0 rgba(0,0,0,.18), 0 0 0 4px #fff, 0 14px 20px rgba(0,0,0,.3); }
+  .zone .z-icon{
+    width:34px; height:34px; border-radius:50%;
+    background:rgba(255,255,255,.28);
+    display:flex; align-items:center; justify-content:center;
+    font-size:17px; margin-bottom:3px;
+    border:2px solid rgba(255,255,255,.55);
+  }
+  .zone .z-title{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:clamp(8.5px, .78vw, 12px);
+    text-align:center;
+    line-height:1.15;
+    margin-bottom:5px;
+    text-shadow:0 1px 2px rgba(0,0,0,.2);
+  }
+  .z-drop{
+    flex:1 1 auto;
+    width:100%;
+    border:2px dashed rgba(255,255,255,.6);
+    border-radius:12px;
+    display:flex; flex-wrap:wrap; align-content:flex-start; justify-content:center;
+    gap:3px;
+    padding:4px;
+    min-height:0;
+    overflow:auto;
+  }
+  .z-drop .placeholder{
+    font-size:9px; opacity:.85; margin-top:6px; font-weight:600;
+  }
+  .z-chip{
+    background:rgba(255,255,255,.92);
+    color:var(--ink);
+    border-radius:8px;
+    font-size:14px;
+    padding:2px 4px;
+    line-height:1;
+    box-shadow:0 2px 4px rgba(0,0,0,.2);
+  }
+
+  .zone.allah{ background:linear-gradient(160deg, var(--cat-allah-1), var(--cat-allah-2)); }
+  .zone.ortu{ background:linear-gradient(160deg, var(--cat-ortu-1), var(--cat-ortu-2)); }
+  .zone.guru{ background:linear-gradient(160deg, var(--cat-guru-1), var(--cat-guru-2)); }
+  .zone.teman{ background:linear-gradient(160deg, var(--cat-teman-1), var(--cat-teman-2)); color:#4A2E00; }
+  .zone.teman .placeholder, .zone.teman .z-title{ text-shadow:none; }
+  .zone.sekolah{ background:linear-gradient(160deg, var(--cat-sekolah-1), var(--cat-sekolah-2)); }
+
+  /* pop check on correct */
+  .zone .pop-check{
+    position:absolute; top:4px; right:6px; font-size:16px;
+    animation:pop .7s ease forwards;
+    opacity:0;
+  }
+  @keyframes pop{
+    0%{ transform:scale(.2); opacity:0; }
+    35%{ transform:scale(1.3); opacity:1; }
+    60%{ transform:scale(1); opacity:1; }
+    100%{ transform:scale(1); opacity:0; }
+  }
+
+  .sparkle{
+    position:absolute; font-size:16px; pointer-events:none; z-index:60;
+    animation:fly .8s ease-out forwards;
+  }
+  @keyframes fly{
+    0%{ transform:translate(0,0) scale(.6) rotate(0deg); opacity:1; }
+    100%{ transform:translate(var(--dx), var(--dy)) scale(1.1) rotate(90deg); opacity:0; }
+  }
+
+  /* ===== CONTROLS ===== */
+  .controls{
+    flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center; gap:14px;
+    padding:10px 20px 14px;
+  }
+  .btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:clamp(12px, 1.15vw, 16px);
+    border:none;
+    border-radius:14px;
+    padding:10px 20px;
+    cursor:pointer;
+    color:#fff;
+    box-shadow:0 4px 0 rgba(0,0,0,.22), 0 8px 12px rgba(0,0,0,.15);
+    transition:transform .1s ease;
+    display:flex; align-items:center; gap:7px;
+  }
+  .btn:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.22); }
+  .btn.reset{ background:linear-gradient(180deg,#78899C,#54677C); }
+  .btn.check{ background:linear-gradient(180deg,#37B45E,#1F8C43); }
+  .btn.next{ background:linear-gradient(180deg,#F5C544,#E5A308); color:#4A2E00; box-shadow:0 4px 0 #A97300, 0 8px 12px rgba(0,0,0,.15); }
+
+  /* ===== MODAL ===== */
+  .modal-overlay{
+    position:absolute; inset:0; background:rgba(9,24,48,.55);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .2s ease;
+    z-index:100;
+  }
+  .modal-overlay.show{ opacity:1; pointer-events:auto; }
+  .modal-card{
+    background:#fff; border-radius:20px; padding:26px 30px;
+    text-align:center; max-width:70%;
+    box-shadow:0 20px 40px rgba(0,0,0,.35);
+    border:5px solid var(--gold);
+    transform:translateY(10px) scale(.95);
+    transition:transform .2s ease;
+  }
+  .modal-overlay.show .modal-card{ transform:translateY(0) scale(1); }
+  .modal-emoji{ font-size:38px; margin-bottom:6px;}
+  .modal-title{ font-family:'Baloo 2',sans-serif; font-weight:800; color:var(--blue-dark); font-size:20px; margin:0 0 6px;}
+  .modal-text{ color:var(--ink); font-weight:600; font-size:14px; margin:0 0 16px; }
+  .modal-close{
+    font-family:'Baloo 2', sans-serif; font-weight:700; border:none; border-radius:12px;
+    background:linear-gradient(180deg,#1E7FE0,#0D47A1); color:#fff; padding:9px 22px; cursor:pointer;
+    box-shadow:0 4px 0 #08316E;
+  }
+
+  @media (max-width:720px){
+    .tray-grid{ grid-template-columns:repeat(3,1fr); }
+    .zones{ grid-template-columns:repeat(3,1fr); grid-auto-rows:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="board" id="board">
+    <div class="pattern-bg"></div>
+    <span class="corner-star tl">✦</span>
+    <span class="corner-star tr">✦</span>
+
+    <header>
+      <div class="progress-badge">📌 Terisi: <span id="placedCount">0</span>/15</div>
+      <div class="score-badge">⭐ Skor: <span id="score">0</span></div>
+      <h1>🕌 DRAG &amp; DROP – KELOMPOKKAN ADAB DAN BUDI PEKERTI</h1>
+      <p class="instruction">Seret setiap gambar ke kategori adab yang tepat!</p>
+    </header>
+
+    <div class="game-area">
+      <div class="tray-panel">
+        <p class="tray-title">🗂️ Kartu Kegiatan — seret ke kotak yang sesuai</p>
+        <div class="tray-grid" id="trayGrid"></div>
+      </div>
+
+      <div class="zones" id="zones"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn reset" id="resetBtn">🔄 Ulangi</button>
+      <button class="btn check" id="checkBtn">✅ Cek Jawaban</button>
+      <button class="btn next" id="nextBtn">🏆 Lanjut</button>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal-card">
+        <div class="modal-emoji" id="modalEmoji">🎉</div>
+        <p class="modal-title" id="modalTitle">Kerja Bagus!</p>
+        <p class="modal-text" id="modalText">Terus semangat belajar adab ya!</p>
+        <button class="modal-close" id="modalClose">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CARD_DATA = [
+  { icon:'🕌', label:'Shalat tepat waktu', cat:'allah' },
+  { icon:'📖', label:'Membaca Al-Qur\'an', cat:'allah' },
+  { icon:'🤲', label:'Berdoa sebelum belajar', cat:'allah' },
+  { icon:'🧎', label:'Mencium tangan orang tua', cat:'ortu' },
+  { icon:'🧹', label:'Membantu ibu di rumah', cat:'ortu' },
+  { icon:'👂', label:'Mendengarkan nasihat orang tua', cat:'ortu' },
+  { icon:'🙋', label:'Mengucapkan salam kepada guru', cat:'guru' },
+  { icon:'📚', label:'Mendengarkan guru saat menjelaskan', cat:'guru' },
+  { icon:'✋', label:'Mengangkat tangan sebelum bertanya', cat:'guru' },
+  { icon:'🤝', label:'Menolong teman yang kesulitan', cat:'teman' },
+  { icon:'🚫', label:'Tidak mengejek teman', cat:'teman' },
+  { icon:'🙏', label:'Meminta maaf ketika bersalah', cat:'teman' },
+  { icon:'🗑️', label:'Membuang sampah pada tempatnya', cat:'sekolah' },
+  { icon:'🚶', label:'Mengantre dengan tertib', cat:'sekolah' },
+  { icon:'🧽', label:'Menjaga kebersihan kelas', cat:'sekolah' },
+];
+
+const CATEGORIES = [
+  { id:'allah',   icon:'🤲', label:'Adab kepada Allah' },
+  { id:'ortu',    icon:'👨‍👩‍👧', label:'Adab kepada Orang Tua' },
+  { id:'guru',    icon:'👩‍🏫', label:'Adab kepada Guru' },
+  { id:'teman',   icon:'👬', label:'Adab kepada Teman' },
+  { id:'sekolah', icon:'🏫', label:'Adab di Sekolah' },
+];
+
+const PASTELS = ['pastel-1','pastel-2','pastel-3','pastel-4'];
+
+const board = document.getElementById('board');
+const trayGrid = document.getElementById('trayGrid');
+const zonesEl = document.getElementById('zones');
+const scoreEl = document.getElementById('score');
+const placedCountEl = document.getElementById('placedCount');
+
+let score = 0;
+let placedCount = 0;
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+/* ---------- build zones ---------- */
+CATEGORIES.forEach(cat=>{
+  const z = document.createElement('div');
+  z.className = 'zone ' + cat.id;
+  z.dataset.cat = cat.id;
+  z.innerHTML = `
+    <div class="z-icon">${cat.icon}</div>
+    <div class="z-title">${cat.label}</div>
+    <div class="z-drop" id="drop-${cat.id}">
+      <div class="placeholder">Letakkan di sini</div>
+    </div>
+  `;
+  zonesEl.appendChild(z);
+});
+
+/* ---------- build cards ---------- */
+let order = [];
+function buildCards(){
+  trayGrid.innerHTML = '';
+  order = shuffle(CARD_DATA.map((c,i)=>i));
+  order.forEach(idx=>{
+    const c = CARD_DATA[idx];
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.cat = c.cat;
+    card.dataset.idx = idx;
+    const pastel = PASTELS[idx % PASTELS.length];
+    card.innerHTML = `
+      <div class="icon-badge" style="background:var(--${pastel})">${c.icon}</div>
+      <div class="label">${c.label}</div>
+    `;
+    card.addEventListener('pointerdown', onPointerDown);
+    trayGrid.appendChild(card);
+  });
+}
+buildCards();
+
+/* ---------- audio ---------- */
+let audioCtx = null;
+function getCtx(){
+  if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
+  if(audioCtx.state === 'suspended'){ audioCtx.resume(); }
+  return audioCtx;
+}
+function tone(freq, dur, type, delay){
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.value = freq;
+  osc.connect(gain); gain.connect(ctx.destination);
+  const t0 = ctx.currentTime + (delay||0);
+  gain.gain.setValueAtTime(0.001, t0);
+  gain.gain.linearRampToValueAtTime(0.18, t0+0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+  osc.start(t0);
+  osc.stop(t0+dur+0.02);
+}
+function playDing(){ tone(880,0.14,'sine',0); tone(1318,0.2,'sine',0.1); }
+function playBuzz(){ tone(220,0.22,'sawtooth',0); }
+function playCheer(){ [660,880,1046,1318].forEach((f,i)=>tone(f,0.18,'sine',i*0.1)); }
+
+/* ---------- sparkles ---------- */
+function spawnSparkles(x,y){
+  const boardRect = board.getBoundingClientRect();
+  for(let i=0;i<7;i++){
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    s.textContent = i%2===0 ? '✨' : '⭐';
+    s.style.left = x + 'px';
+    s.style.top = y + 'px';
+    s.style.setProperty('--dx', (Math.random()*160-80)+'px');
+    s.style.setProperty('--dy', (Math.random()*-130-30)+'px');
+    board.appendChild(s);
+    setTimeout(()=>s.remove(), 850);
+  }
+}
+
+/* ---------- drag & drop (pointer events, touch-friendly) ---------- */
+function onPointerDown(e){
+  const cardEl = e.currentTarget;
+  if(cardEl.classList.contains('placed')) return;
+  getCtx();
+  e.preventDefault();
+
+  const rect = cardEl.getBoundingClientRect();
+  const boardRect = board.getBoundingClientRect();
+
+  const ghost = cardEl.cloneNode(true);
+  ghost.classList.add('dragging-ghost');
+  ghost.style.width = rect.width+'px';
+  ghost.style.height = rect.height+'px';
+  ghost.style.left = (rect.left-boardRect.left)+'px';
+  ghost.style.top = (rect.top-boardRect.top)+'px';
+  board.appendChild(ghost);
+  cardEl.style.visibility = 'hidden';
+
+  const offsetX = e.clientX - rect.left;
+  const offsetY = e.clientY - rect.top;
+
+  function move(ev){
+    const x = ev.clientX - boardRect.left - offsetX;
+    const y = ev.clientY - boardRect.top - offsetY;
+    ghost.style.left = x+'px';
+    ghost.style.top = y+'px';
+    document.querySelectorAll('.zone').forEach(z=>z.classList.remove('zone-hover'));
+    const under = document.elementFromPoint(ev.clientX, ev.clientY);
+    const zoneEl = under && under.closest('.zone');
+    if(zoneEl) zoneEl.classList.add('zone-hover');
+  }
+
+  function up(ev){
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    const under = document.elementFromPoint(ev.clientX, ev.clientY);
+    const zoneEl = under && under.closest('.zone');
+    document.querySelectorAll('.zone').forEach(z=>z.classList.remove('zone-hover'));
+    ghost.remove();
+
+    if(zoneEl){
+      handleDrop(cardEl, zoneEl);
+    } else {
+      cardEl.style.visibility = 'visible';
+    }
+  }
+
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+}
+
+function handleDrop(cardEl, zoneEl){
+  const idx = cardEl.dataset.idx;
+  const data = CARD_DATA[idx];
+  const correct = zoneEl.dataset.cat === data.cat;
+  const zoneRect = zoneEl.getBoundingClientRect();
+  const boardRect = board.getBoundingClientRect();
+  const cx = zoneRect.left - boardRect.left + zoneRect.width/2;
+  const cy = zoneRect.top - boardRect.top + zoneRect.height/2;
+
+  if(correct){
+    playDing();
+    cardEl.classList.add('placed');
+    placedCount++;
+    score += 10;
+    scoreEl.textContent = score;
+    placedCountEl.textContent = placedCount;
+
+    const dropTarget = document.getElementById('drop-'+data.cat);
+    const ph = dropTarget.querySelector('.placeholder');
+    if(ph) ph.remove();
+    const chip = document.createElement('div');
+    chip.className = 'z-chip';
+    chip.textContent = data.icon;
+    dropTarget.appendChild(chip);
+
+    const check = document.createElement('div');
+    check.className = 'pop-check';
+    check.textContent = '✅';
+    zoneEl.appendChild(check);
+    setTimeout(()=>check.remove(), 750);
+
+    spawnSparkles(cx, cy);
+
+    if(placedCount === CARD_DATA.length){
+      setTimeout(()=>openModal('🎉','Alhamdulillah, Selesai!','Semua kartu berhasil dikelompokkan dengan benar. Skor akhir kamu: '+score+' poin!'), 400);
+    }
+  } else {
+    playBuzz();
+    cardEl.style.visibility = 'visible';
+    cardEl.classList.add('shake');
+    zoneEl.style.boxShadow = '0 0 0 4px var(--error), 0 10px 16px rgba(0,0,0,.25)';
+    setTimeout(()=>{
+      cardEl.classList.remove('shake');
+      zoneEl.style.boxShadow = '';
+    }, 450);
+  }
+}
+
+/* ---------- controls ---------- */
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  score = 0; placedCount = 0;
+  scoreEl.textContent = 0;
+  placedCountEl.textContent = 0;
+  document.querySelectorAll('.zone').forEach(z=>{
+    const drop = z.querySelector('.z-drop');
+    drop.innerHTML = '<div class="placeholder">Letakkan di sini</div>';
+  });
+  buildCards();
+});
+
+document.getElementById('checkBtn').addEventListener('click', ()=>{
+  const total = CARD_DATA.length;
+  if(placedCount === total){
+    openModal('🌟','Semua Benar!','Kerja bagus! Kamu berhasil mengelompokkan seluruh '+total+' kartu dengan skor '+score+' poin.');
+  } else {
+    openModal('🔎','Cek Jawaban','Kamu sudah menempatkan '+placedCount+' dari '+total+' kartu dengan benar. Ayo lanjutkan menyeret kartu yang tersisa!');
+  }
+});
+
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  const total = CARD_DATA.length;
+  if(placedCount === total){
+    playCheer();
+    openModal('🏆','Level Selesai!','Selamat, kamu siap lanjut ke level berikutnya. Terus jaga adab dan budi pekerti setiap hari, ya!');
+  } else {
+    openModal('🙂','Belum Selesai','Selesaikan dulu semua kartu sebelum lanjut ke level berikutnya, semangat!');
+  }
+});
+
+/* ---------- modal ---------- */
+const overlay = document.getElementById('modalOverlay');
+function openModal(emoji, title, text){
+  document.getElementById('modalEmoji').textContent = emoji;
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalText').textContent = text;
+  overlay.classList.add('show');
+}
+document.getElementById('modalClose').addEventListener('click', ()=>overlay.classList.remove('show'));
+</script>
+</body>
+</html>
